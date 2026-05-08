@@ -50,7 +50,7 @@ export default function Orders() {
   const updateStatus = useUpdateOrderStatus();
   const cancelOrder = useCancelOrder();
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["listOrders"] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
 
   const handleStatusUpdate = (orderId: string, status: string) => {
     updateStatus.mutate({ id: orderId, data: { status: status as Order["status"] } }, {

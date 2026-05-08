@@ -58,7 +58,7 @@ export default function Reservations() {
   const cancelRes = useCancelReservation();
 
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["listReservations"] });
+    qc.invalidateQueries({ queryKey: getListReservationsQueryKey() });
     qc.invalidateQueries({ queryKey: getGetTodayReservationSummaryQueryKey() });
   };
 

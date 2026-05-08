@@ -37,7 +37,11 @@ export default function Finance() {
   const { data: cashflow } = useGetCashflow({ period }, { query: { queryKey: getGetCashflowQueryKey({ period }) } });
 
   const createTx = useCreateTransaction();
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["listTransactions"] });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetFinanceSummaryQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetCashflowQueryKey() });
+  };
 
   const form = useForm<z.infer<typeof txSchema>>({
     resolver: zodResolver(txSchema),
@@ -80,7 +84,7 @@ export default function Finance() {
           { label: "Revenue", value: summary?.totalRevenue, icon: TrendingUp, change: summary?.revenueChange, positive: true, color: "text-green-500" },
           { label: "Expenses", value: summary?.totalExpenses, icon: TrendingDown, change: summary?.expensesChange, positive: false, color: "text-red-500" },
           { label: "Net Profit", value: summary?.netProfit, icon: DollarSign, color: (summary?.netProfit ?? 0) >= 0 ? "text-green-500" : "text-red-500" },
-          { label: "Profit Margin", value: null, icon: ArrowUpRight, raw: summary ? `${summary.profitMargin}%` : undefined, color: "text-primary" },
+          { label: "Profit Margin", value: undefined, icon: ArrowUpRight, raw: summary ? `${summary.profitMargin}%` : undefined, color: "text-primary" },
         ].map(({ label, value, icon: Icon, change, color, raw }) => (
           <Card key={label}>
             <CardContent className="p-4">

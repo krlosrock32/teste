@@ -45,7 +45,7 @@ export default function Customers() {
     createCust.mutate({ data: { name: vals.name, email: vals.email || null, phone: vals.phone || null } }, {
       onSuccess: () => {
         toast({ title: "Customer added" });
-        qc.invalidateQueries({ queryKey: ["listCustomers"] });
+        qc.invalidateQueries({ queryKey: getListCustomersQueryKey() });
         setDialog(false);
         form.reset();
       },

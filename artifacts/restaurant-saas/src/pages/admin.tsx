@@ -87,10 +87,6 @@ export default function Admin() {
                   <span className="font-semibold">{metrics.newCompaniesThisMonth}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Total Users</span>
-                  <span className="font-semibold">{metrics.totalUsers ?? 0}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
                   <span className="text-muted-foreground">MRR Change</span>
                   <span className={`font-semibold ${(metrics.mrrChange ?? 0) >= 0 ? "text-green-500" : "text-red-500"}`}>
                     {(metrics.mrrChange ?? 0) >= 0 ? "+" : ""}{metrics.mrrChange ?? 0}%

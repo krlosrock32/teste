@@ -35,7 +35,6 @@ export function SidebarLayout({ children }: SidebarLayoutProps) {
             <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
               <UtensilsCrossed className="w-4 h-4 text-primary-foreground" />
             </div>
-            <span className="text-base font-bold tracking-tight">RestaurantOS</span>
           </div>
           {company && (
             <p className="text-xs text-muted-foreground mt-2 truncate">{company.name}</p>

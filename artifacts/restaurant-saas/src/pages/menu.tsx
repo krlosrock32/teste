@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Plus, Pencil, Trash2, UtensilsCrossed } from "lucide-react";
@@ -53,7 +54,7 @@ export default function Menu() {
   const toggleAvail = useToggleProductAvailability();
 
   const invalidateCats = () => qc.invalidateQueries({ queryKey: getListCategoriesQueryKey() });
-  const invalidateProds = () => qc.invalidateQueries({ queryKey: ["listProducts"] });
+  const invalidateProds = () => qc.invalidateQueries({ queryKey: getListProductsQueryKey() });
 
   const catForm = useForm<z.infer<typeof catSchema>>({
     resolver: zodResolver(catSchema),
