@@ -1,22 +1,43 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: RestaurantOS SaaS API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: companies
+    description: Company/tenant management
+  - name: dashboard
+    description: Dashboard metrics
+  - name: orders
+    description: Order management
+  - name: menu
+    description: Menu categories and products
+  - name: reservations
+    description: Table reservations
+  - name: finance
+    description: Financial transactions
+  - name: customers
+    description: Customer management
+  - name: team
+    description: Team and employee management
+  - name: plans
+    description: Subscription plans
+  - name: admin
+    description: Super admin panel
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +45,1029 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ──────────────────────────────────────────────────
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new company + owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+
+  # ─── DASHBOARD ─────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard KPI summary
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/revenue-chart:
+    get:
+      operationId: getRevenueChart
+      tags: [dashboard]
+      summary: Revenue over time chart data
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+          required: false
+      responses:
+        "200":
+          description: Chart data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartDataPoint"
+
+  /dashboard/orders-by-type:
+    get:
+      operationId: getOrdersByType
+      tags: [dashboard]
+      summary: Orders grouped by type (dine-in, delivery, pickup)
+      responses:
+        "200":
+          description: Order type breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderTypeCount"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Recent activity feed
+      responses:
+        "200":
+          description: Activity items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/top-products:
+    get:
+      operationId: getTopProducts
+      tags: [dashboard]
+      summary: Top selling products
+      responses:
+        "200":
+          description: Top products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopProduct"
+
+  # ─── ORDERS ────────────────────────────────────────────────
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: type
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: page
+          in: query
+          schema:
+            type: integer
+          required: false
+        - name: limit
+          in: query
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdersPage"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+    patch:
+      operationId: updateOrder
+      tags: [orders]
+      summary: Update order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+    delete:
+      operationId: cancelOrder
+      tags: [orders]
+      summary: Cancel order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled
+
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Update order status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderStatusBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  # ─── MENU ──────────────────────────────────────────────────
+  /menu/categories:
+    get:
+      operationId: listCategories
+      tags: [menu]
+      summary: List menu categories
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [menu]
+      summary: Create category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /menu/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: [menu]
+      summary: Update category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+    delete:
+      operationId: deleteCategory
+      tags: [menu]
+      summary: Delete category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+
+  /menu/products:
+    get:
+      operationId: listProducts
+      tags: [menu]
+      summary: List menu products
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: available
+          in: query
+          schema:
+            type: boolean
+          required: false
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [menu]
+      summary: Create product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /menu/products/{id}:
+    get:
+      operationId: getProduct
+      tags: [menu]
+      summary: Get product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    patch:
+      operationId: updateProduct
+      tags: [menu]
+      summary: Update product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    delete:
+      operationId: deleteProduct
+      tags: [menu]
+      summary: Delete product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+
+  /menu/products/{id}/availability:
+    patch:
+      operationId: toggleProductAvailability
+      tags: [menu]
+      summary: Toggle product availability
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToggleAvailabilityBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  # ─── RESERVATIONS ──────────────────────────────────────────
+  /reservations:
+    get:
+      operationId: listReservations
+      tags: [reservations]
+      summary: List reservations
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: status
+          in: query
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: Reservations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reservation"
+    post:
+      operationId: createReservation
+      tags: [reservations]
+      summary: Create reservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReservationBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  /reservations/{id}:
+    get:
+      operationId: getReservation
+      tags: [reservations]
+      summary: Get reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reservation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+    patch:
+      operationId: updateReservation
+      tags: [reservations]
+      summary: Update reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReservationBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+    delete:
+      operationId: cancelReservation
+      tags: [reservations]
+      summary: Cancel reservation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled
+
+  /reservations/today-summary:
+    get:
+      operationId: getTodayReservationSummary
+      tags: [reservations]
+      summary: Today reservation summary
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationSummary"
+
+  # ─── FINANCE ───────────────────────────────────────────────
+  /finance/transactions:
+    get:
+      operationId: listTransactions
+      tags: [finance]
+      summary: List transactions
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: startDate
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: endDate
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: page
+          in: query
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionsPage"
+    post:
+      operationId: createTransaction
+      tags: [finance]
+      summary: Create transaction (expense/manual income)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransactionBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /finance/summary:
+    get:
+      operationId: getFinanceSummary
+      tags: [finance]
+      summary: Financial summary (revenue, expenses, profit)
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d, 365d]
+          required: false
+      responses:
+        "200":
+          description: Financial summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinanceSummary"
+
+  /finance/cashflow:
+    get:
+      operationId: getCashflow
+      tags: [finance]
+      summary: Cashflow chart data
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+          required: false
+      responses:
+        "200":
+          description: Cashflow data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CashflowPoint"
+
+  # ─── CUSTOMERS ─────────────────────────────────────────────
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List customers
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: page
+          in: query
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomersPage"
+    post:
+      operationId: createCustomer
+      tags: [customers]
+      summary: Create customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomerBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get customer with order history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerDetail"
+    patch:
+      operationId: updateCustomer
+      tags: [customers]
+      summary: Update customer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomerBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  # ─── TEAM ──────────────────────────────────────────────────
+  /team/employees:
+    get:
+      operationId: listEmployees
+      tags: [team]
+      summary: List employees
+      responses:
+        "200":
+          description: Employees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Employee"
+
+  /team/employees/{id}:
+    patch:
+      operationId: updateEmployee
+      tags: [team]
+      summary: Update employee role
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+    delete:
+      operationId: removeEmployee
+      tags: [team]
+      summary: Remove employee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Removed
+
+  /team/invites:
+    get:
+      operationId: listInvites
+      tags: [team]
+      summary: List pending invites
+      responses:
+        "200":
+          description: Invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invite"
+    post:
+      operationId: sendInvite
+      tags: [team]
+      summary: Send invite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendInviteBody"
+      responses:
+        "201":
+          description: Invite sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+
+  /team/invites/{id}/resend:
+    post:
+      operationId: resendInvite
+      tags: [team]
+      summary: Resend invite
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resent
+
+  /team/invites/{id}:
+    delete:
+      operationId: cancelInvite
+      tags: [team]
+      summary: Cancel invite
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled
+
+  # ─── PLANS / SUBSCRIPTION ──────────────────────────────────
+  /plans:
+    get:
+      operationId: listPlans
+      tags: [plans]
+      summary: List available subscription plans
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Plan"
+
+  /subscription:
+    get:
+      operationId: getSubscription
+      tags: [plans]
+      summary: Get current company subscription
+      responses:
+        "200":
+          description: Subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+
+  /subscription/checkout:
+    post:
+      operationId: createCheckout
+      tags: [plans]
+      summary: Create Stripe checkout session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCheckoutBody"
+      responses:
+        "200":
+          description: Checkout URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutResponse"
+
+  /subscription/cancel:
+    post:
+      operationId: cancelSubscription
+      tags: [plans]
+      summary: Cancel subscription
+      responses:
+        "200":
+          description: Cancelled
+
+  /subscription/invoices:
+    get:
+      operationId: listInvoices
+      tags: [plans]
+      summary: List billing invoices
+      responses:
+        "200":
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+
+  # ─── ADMIN ─────────────────────────────────────────────────
+  /admin/companies:
+    get:
+      operationId: adminListCompanies
+      tags: [admin]
+      summary: Admin — List all companies
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: page
+          in: query
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Companies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompaniesPage"
+
+  /admin/companies/{id}:
+    get:
+      operationId: adminGetCompany
+      tags: [admin]
+      summary: Admin — Get company detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCompanyDetail"
+
+  /admin/saas-metrics:
+    get:
+      operationId: getSaasMetrics
+      tags: [admin]
+      summary: Admin — SaaS metrics (MRR, churn, growth)
+      responses:
+        "200":
+          description: SaaS metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaasMetrics"
+
+  /admin/mrr-chart:
+    get:
+      operationId: getMrrChart
+      tags: [admin]
+      summary: Admin — MRR over time
+      responses:
+        "200":
+          description: MRR chart
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartDataPoint"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +1075,827 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ─── AUTH ─────────────────────────────────────────────────
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required: [email, password]
+
+    RegisterBody:
+      type: object
+      properties:
+        companyName:
+          type: string
+        ownerName:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        planId:
+          type: ["string", "null"]
+      required: [companyName, ownerName, email, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserProfile"
+        token:
+          type: string
+        company:
+          $ref: "#/components/schemas/Company"
+      required: [user, token, company]
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, manager, employee]
+        companyId:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, name, email, role, companyId, createdAt]
+
+    Company:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        planId:
+          type: ["string", "null"]
+        subscriptionStatus:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, name, slug, createdAt]
+
+    # ─── DASHBOARD ────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        totalOrders:
+          type: integer
+        totalReservations:
+          type: integer
+        totalCustomers:
+          type: integer
+        revenueChange:
+          type: number
+        ordersChange:
+          type: number
+        reservationsChange:
+          type: number
+        customersChange:
+          type: number
+        activeEmployees:
+          type: integer
+        pendingOrders:
+          type: integer
+      required: [totalRevenue, totalOrders, totalReservations, totalCustomers, revenueChange, ordersChange, reservationsChange, customersChange, activeEmployees, pendingOrders]
+
+    ChartDataPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: number
+      required: [label, value]
+
+    OrderTypeCount:
+      type: object
+      properties:
+        type:
+          type: string
+        count:
+          type: integer
+        percentage:
+          type: number
+      required: [type, count, percentage]
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        timestamp:
+          type: string
+        icon:
+          type: ["string", "null"]
+      required: [id, type, description, timestamp]
+
+    TopProduct:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        totalSold:
+          type: integer
+        revenue:
+          type: number
+        imageUrl:
+          type: ["string", "null"]
+      required: [id, name, totalSold, revenue]
+
+    # ─── ORDERS ───────────────────────────────────────────────
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: string
+        productId:
+          type: string
+        productName:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+        total:
+          type: number
+        notes:
+          type: ["string", "null"]
+      required: [id, productId, productName, quantity, unitPrice, total]
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+        type:
+          type: string
+          enum: [dine_in, delivery, pickup]
+        status:
+          type: string
+          enum: [pending, confirmed, preparing, ready, delivered, cancelled]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        subtotal:
+          type: number
+        tax:
+          type: number
+        total:
+          type: number
+        customerId:
+          type: ["string", "null"]
+        customerName:
+          type: ["string", "null"]
+        tableNumber:
+          type: ["string", "null"]
+        deliveryAddress:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, number, type, status, items, subtotal, tax, total, createdAt, updatedAt]
+
+    OrdersPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [items, total, page, limit]
+
+    CreateOrderBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [dine_in, delivery, pickup]
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productId:
+                type: string
+              quantity:
+                type: integer
+              notes:
+                type: ["string", "null"]
+            required: [productId, quantity]
+        customerId:
+          type: ["string", "null"]
+        tableNumber:
+          type: ["string", "null"]
+        deliveryAddress:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required: [type, items]
+
+    UpdateOrderBody:
+      type: object
+      properties:
+        notes:
+          type: ["string", "null"]
+        tableNumber:
+          type: ["string", "null"]
+        deliveryAddress:
+          type: ["string", "null"]
+        customerId:
+          type: ["string", "null"]
+
+    UpdateOrderStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, preparing, ready, delivered, cancelled]
+      required: [status]
+
+    # ─── MENU ─────────────────────────────────────────────────
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        productCount:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, name, sortOrder, productCount, createdAt]
+
+    CreateCategoryBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+      required: [name]
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        price:
+          type: number
+        categoryId:
+          type: string
+        categoryName:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        available:
+          type: boolean
+        stock:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+      required: [id, name, price, categoryId, categoryName, available, createdAt]
+
+    CreateProductBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        price:
+          type: number
+        categoryId:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        available:
+          type: boolean
+        stock:
+          type: ["integer", "null"]
+      required: [name, price, categoryId]
+
+    ToggleAvailabilityBody:
+      type: object
+      properties:
+        available:
+          type: boolean
+      required: [available]
+
+    # ─── RESERVATIONS ─────────────────────────────────────────
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: string
+        customerName:
+          type: string
+        customerEmail:
+          type: ["string", "null"]
+        customerPhone:
+          type: ["string", "null"]
+        date:
+          type: string
+        time:
+          type: string
+        partySize:
+          type: integer
+        tableNumber:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, confirmed, seated, completed, cancelled, no_show]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, customerName, date, time, partySize, status, createdAt]
+
+    CreateReservationBody:
+      type: object
+      properties:
+        customerName:
+          type: string
+        customerEmail:
+          type: ["string", "null"]
+        customerPhone:
+          type: ["string", "null"]
+        date:
+          type: string
+        time:
+          type: string
+        partySize:
+          type: integer
+        tableNumber:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required: [customerName, date, time, partySize]
+
+    UpdateReservationBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, seated, completed, cancelled, no_show]
+        tableNumber:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        date:
+          type: ["string", "null"]
+        time:
+          type: ["string", "null"]
+        partySize:
+          type: ["integer", "null"]
+
+    ReservationSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        confirmed:
+          type: integer
+        pending:
+          type: integer
+        seated:
+          type: integer
+        cancelled:
+          type: integer
+        totalGuests:
+          type: integer
+      required: [total, confirmed, pending, seated, cancelled, totalGuests]
+
+    # ─── FINANCE ──────────────────────────────────────────────
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [income, expense]
+        category:
+          type: string
+        description:
+          type: string
+        amount:
+          type: number
+        date:
+          type: string
+        orderId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, type, category, description, amount, date, createdAt]
+
+    TransactionsPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [items, total, page, limit]
+
+    CreateTransactionBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [income, expense]
+        category:
+          type: string
+        description:
+          type: string
+        amount:
+          type: number
+        date:
+          type: string
+      required: [type, category, description, amount, date]
+
+    FinanceSummary:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        totalExpenses:
+          type: number
+        netProfit:
+          type: number
+        revenueChange:
+          type: number
+        expensesChange:
+          type: number
+        profitMargin:
+          type: number
+      required: [totalRevenue, totalExpenses, netProfit, revenueChange, expensesChange, profitMargin]
+
+    CashflowPoint:
+      type: object
+      properties:
+        label:
+          type: string
+        income:
+          type: number
+        expenses:
+          type: number
+        net:
+          type: number
+      required: [label, income, expenses, net]
+
+    # ─── CUSTOMERS ────────────────────────────────────────────
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        totalOrders:
+          type: integer
+        totalSpent:
+          type: number
+        lastOrderAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, name, totalOrders, totalSpent, createdAt]
+
+    CustomerDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        totalOrders:
+          type: integer
+        totalSpent:
+          type: number
+        lastOrderAt:
+          type: ["string", "null"]
+        recentOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        createdAt:
+          type: string
+      required: [id, name, totalOrders, totalSpent, recentOrders, createdAt]
+
+    CustomersPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Customer"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [items, total, page, limit]
+
+    CreateCustomerBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+      required: [name]
+
+    # ─── TEAM ─────────────────────────────────────────────────
+    Employee:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, manager, employee]
+        avatarUrl:
+          type: ["string", "null"]
+        joinedAt:
+          type: string
+      required: [id, name, email, role, joinedAt]
+
+    UpdateEmployeeBody:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [admin, manager, employee]
+      required: [role]
+
+    Invite:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, manager, employee]
+        status:
+          type: string
+          enum: [pending, accepted, expired]
+        expiresAt:
+          type: string
+        createdAt:
+          type: string
+      required: [id, email, role, status, expiresAt, createdAt]
+
+    SendInviteBody:
+      type: object
+      properties:
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, manager, employee]
+      required: [email, role]
+
+    # ─── PLANS / BILLING ──────────────────────────────────────
+    Plan:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        monthlyPrice:
+          type: number
+        annualPrice:
+          type: number
+        maxUsers:
+          type: ["integer", "null"]
+        maxOrders:
+          type: ["integer", "null"]
+        maxBranches:
+          type: ["integer", "null"]
+        features:
+          type: array
+          items:
+            type: string
+        highlighted:
+          type: boolean
+      required: [id, name, description, monthlyPrice, annualPrice, features, highlighted]
+
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+        planId:
+          type: string
+        planName:
+          type: string
+        status:
+          type: string
+          enum: [active, trialing, past_due, cancelled, incomplete]
+        billingPeriod:
+          type: string
+          enum: [monthly, annual]
+        currentPeriodStart:
+          type: string
+        currentPeriodEnd:
+          type: string
+        cancelAtPeriodEnd:
+          type: boolean
+        trialEnd:
+          type: ["string", "null"]
+      required: [id, planId, planName, status, billingPeriod, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd]
+
+    CreateCheckoutBody:
+      type: object
+      properties:
+        planId:
+          type: string
+        billingPeriod:
+          type: string
+          enum: [monthly, annual]
+      required: [planId, billingPeriod]
+
+    CheckoutResponse:
+      type: object
+      properties:
+        url:
+          type: string
+      required: [url]
+
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [paid, open, void, uncollectible]
+        date:
+          type: string
+        pdfUrl:
+          type: ["string", "null"]
+      required: [id, amount, status, date]
+
+    # ─── ADMIN ────────────────────────────────────────────────
+    AdminCompany:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        planName:
+          type: ["string", "null"]
+        subscriptionStatus:
+          type: ["string", "null"]
+        userCount:
+          type: integer
+        orderCount:
+          type: integer
+        mrr:
+          type: number
+        createdAt:
+          type: string
+      required: [id, name, slug, userCount, orderCount, mrr, createdAt]
+
+    AdminCompaniesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCompany"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [items, total, page, limit]
+
+    AdminCompanyDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        planName:
+          type: ["string", "null"]
+        subscriptionStatus:
+          type: ["string", "null"]
+        userCount:
+          type: integer
+        orderCount:
+          type: integer
+        mrr:
+          type: number
+        createdAt:
+          type: string
+        recentOrders:
+          type: integer
+        totalRevenue:
+          type: number
+      required: [id, name, slug, userCount, orderCount, mrr, createdAt, recentOrders, totalRevenue]
+
+    SaasMetrics:
+      type: object
+      properties:
+        mrr:
+          type: number
+        arr:
+          type: number
+        totalCompanies:
+          type: integer
+        activeCompanies:
+          type: integer
+        churnRate:
+          type: number
+        averageRevenuePerUser:
+          type: number
+        newCompaniesThisMonth:
+          type: integer
+        mrrChange:
+          type: number
+      required: [mrr, arr, totalCompanies, activeCompanies, churnRate, averageRevenuePerUser, newCompaniesThisMonth, mrrChange]

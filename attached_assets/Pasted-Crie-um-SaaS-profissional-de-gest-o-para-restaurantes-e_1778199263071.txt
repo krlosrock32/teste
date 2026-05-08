@@ -1,0 +1,267 @@
+Crie um SaaS profissional de gestão para restaurantes e empresas do setor alimentício, pensado para ser vendido por assinatura mensal (modelo SaaS B2B).
+O sistema deve ser escalável, multiempresa (multi-tenant), moderno, premium e baseado exatamente nas prints de design enviadas como referência visual.
+
+A plataforma deve transmitir aparência de produto SaaS de alto nível, semelhante a plataformas modernas como Stripe, Notion, Shopify, ToastTab, Square ou Linear.
+
+Objetivo principal
+
+Desenvolver uma plataforma SaaS completa para restaurantes já existentes gerenciarem:
+
+operações
+equipe
+pedidos
+reservas
+financeiro
+cardápio
+métricas
+clientes
+
+Cada empresa deve possuir seu próprio ambiente isolado dentro da plataforma.
+
+Modelo SaaS
+
+O sistema deve funcionar como produto SaaS por assinatura mensal.
+
+Implementar:
+
+Multi-tenant
+
+Cada empresa deve possuir:
+
+workspace próprio
+usuários próprios
+configurações próprias
+dados isolados
+domínio/subdomínio próprio futuramente
+permissões independentes
+Sistema de assinatura
+
+Implementar integração completa com Stripe:
+
+Planos
+
+Criar:
+
+Plano Básico
+Plano Pro
+Plano Enterprise
+Recursos dos planos
+
+Controlar:
+
+limite de usuários
+limite de pedidos
+limite de filiais
+funcionalidades premium
+Billing
+
+Implementar:
+
+checkout Stripe
+assinatura mensal/anual
+upgrade/downgrade
+cancelamento
+invoices
+histórico de pagamentos
+trials
+webhooks Stripe
+Stack obrigatória
+Next.js 15
+TypeScript
+TailwindCSS
+shadcn/ui
+Supabase
+Prisma ORM
+PostgreSQL
+Stripe
+React Query
+Framer Motion
+Zod
+Deploy preparado para Vercel
+Sistema de autenticação
+
+Criar:
+
+Login
+Cadastro
+Logout
+Recuperação de senha
+Login Google
+Sessão persistente
+Middleware protegido
+Verificação de email
+Gestão de equipe
+
+Criar sistema completo de colaboradores:
+
+Convites
+convidar por email
+aceitar convite
+convite com expiração
+reenvio de convite
+status do convite
+Permissões
+
+Criar cargos:
+
+Proprietário
+Admin
+Gerente
+Funcionário
+
+Cada cargo deve possuir permissões específicas.
+
+Dashboard principal
+
+Criar dashboard premium com:
+
+métricas em tempo real
+faturamento
+pedidos
+reservas
+vendas
+funcionários
+gráficos interativos
+analytics
+relatórios
+filtros avançados
+Módulos principais
+Gestão de pedidos
+pedidos presenciais
+delivery
+retirada
+atualização de status
+histórico
+cancelamentos
+impressão de pedidos
+Cardápio
+categorias
+produtos
+adicionais
+preços
+imagens
+disponibilidade
+estoque
+Reservas
+calendário
+gestão de mesas
+horários
+confirmação automática
+Financeiro
+receitas
+despesas
+relatórios
+exportação PDF/CSV
+fluxo de caixa
+Clientes
+cadastro de clientes
+histórico de pedidos
+preferências
+métricas de retenção
+Painel administrativo SaaS
+
+Criar painel master para o dono da plataforma:
+
+Admin global
+
+Gerenciar:
+
+empresas cadastradas
+assinaturas
+faturamento
+métricas SaaS
+usuários
+suporte
+planos
+
+Criar:
+
+dashboard administrativo global
+analytics SaaS
+churn
+MRR
+crescimento de clientes
+Design e experiência
+
+Basear TODA a interface nas prints enviadas:
+
+mesma linguagem visual
+mesmo padrão premium
+layout sofisticado
+UX moderna
+dark mode
+animações suaves
+responsividade total
+
+Criar:
+
+sidebar moderna
+navbar premium
+tabelas avançadas
+modais elegantes
+skeleton loaders
+empty states
+notificações toast
+experiência fluida estilo SaaS enterprise
+Banco de dados
+
+Criar schema completo para:
+
+empresas
+usuários
+equipes
+convites
+assinaturas
+pagamentos
+pedidos
+produtos
+reservas
+financeiro
+analytics
+
+Gerar:
+
+migrations
+seeds
+relacionamentos
+policies RLS
+índices de performance
+Segurança
+
+Implementar:
+
+Row Level Security
+RBAC
+validação backend/frontend
+proteção CSRF
+rate limiting
+sanitização
+auditoria de ações
+logs administrativos
+Performance
+
+Implementar:
+
+lazy loading
+code splitting
+cache
+otimização de queries
+server actions
+SSR/ISR quando necessário
+Entrega esperada
+
+Gerar:
+
+estrutura profissional escalável
+arquitetura enterprise
+componentes reutilizáveis
+páginas completas
+APIs organizadas
+tipagem forte
+hooks customizados
+providers
+serviços desacoplados
+código limpo e preparado para produção
+Resultado esperado
+
+O resultado final deve parecer um SaaS premium pronto para comercialização, focado em restaurantes e empresas alimentícias, com aparência moderna, experiência profissional e arquitetura escalável para milhares de clientes pagantes.
