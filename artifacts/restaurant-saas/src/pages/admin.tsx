@@ -1,7 +1,6 @@
 import { useGetSaasMetrics, useAdminListCompanies, useGetMrrChart, getGetSaasMetricsQueryKey, getAdminListCompaniesQueryKey, getGetMrrChartQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Building2, Users, TrendingUp, DollarSign, Percent, ArrowUpRight } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";

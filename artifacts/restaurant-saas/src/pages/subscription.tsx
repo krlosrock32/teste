@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useGetSubscription, useListPlans, useListInvoices, useCreateCheckout, useCancelSubscription, getGetSubscriptionQueryKey, getListPlansQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Check, CreditCard, AlertTriangle } from "lucide-react";
