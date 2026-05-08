@@ -17,7 +17,6 @@ import Finance from "@/pages/finance";
 import Customers from "@/pages/customers";
 import Team from "@/pages/team";
 import Subscription from "@/pages/subscription";
-import Admin from "@/pages/admin";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,22 +33,20 @@ const queryClient = new QueryClient({
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { isAuthenticated, isLoading } = useAuth();
-  const [, setLocation] = useLocation();
 
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <p className="text-sm text-muted-foreground">Carregando...</p>
         </div>
       </div>
     );
   }
 
   if (!isAuthenticated) {
-    setLocation("/login");
-    return null;
+    return <Redirect to="/login" />;
   }
 
   return (
@@ -75,7 +72,6 @@ function AppRoutes() {
       <Route path="/customers">{() => <ProtectedRoute component={Customers} />}</Route>
       <Route path="/team">{() => <ProtectedRoute component={Team} />}</Route>
       <Route path="/subscription">{() => <ProtectedRoute component={Subscription} />}</Route>
-      <Route path="/admin">{() => <ProtectedRoute component={Admin} />}</Route>
 
       <Route path="/">
         {() => isAuthenticated ? <Redirect to="/dashboard" /> : <Redirect to="/login" />}
