@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, categoriesTable, productsTable } from "@workspace/db";
-import { eq, and, count, desc } from "drizzle-orm";
+import { eq, and, count } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import {
   ListCategoriesResponse,
@@ -25,6 +25,25 @@ import {
 
 const router: IRouter = Router();
 
+function serializeCat(cat: typeof categoriesTable.$inferSelect, productCount = 0) {
+  return {
+    ...cat,
+    productCount,
+    createdAt: cat.createdAt.toISOString(),
+    updatedAt: cat.updatedAt.toISOString(),
+  };
+}
+
+function serializeProduct(product: typeof productsTable.$inferSelect, categoryName = "") {
+  return {
+    ...product,
+    price: parseFloat(product.price),
+    categoryName,
+    createdAt: product.createdAt.toISOString(),
+    updatedAt: product.updatedAt.toISOString(),
+  };
+}
+
 // Categories
 router.get("/menu/categories", requireAuth, async (req, res): Promise<void> => {
   const companyId = req.companyId!;
@@ -35,7 +54,7 @@ router.get("/menu/categories", requireAuth, async (req, res): Promise<void> => {
   const result = await Promise.all(categories.map(async cat => {
     const [{ productCount }] = await db.select({ productCount: count() }).from(productsTable)
       .where(and(eq(productsTable.categoryId, cat.id), eq(productsTable.companyId, companyId)));
-    return { ...cat, productCount };
+    return serializeCat(cat, productCount);
   }));
 
   res.json(ListCategoriesResponse.parse(result));
@@ -50,7 +69,7 @@ router.post("/menu/categories", requireAuth, async (req, res): Promise<void> => 
   }
 
   const [cat] = await db.insert(categoriesTable).values({ companyId, ...parsed.data }).returning();
-  res.status(201).json({ ...cat, productCount: 0 });
+  res.status(201).json(serializeCat(cat, 0));
 });
 
 router.patch("/menu/categories/:id", requireAuth, async (req, res): Promise<void> => {
@@ -75,7 +94,7 @@ router.patch("/menu/categories/:id", requireAuth, async (req, res): Promise<void
     return;
   }
 
-  res.json(UpdateCategoryResponse.parse({ ...cat, productCount: 0 }));
+  res.json(UpdateCategoryResponse.parse(serializeCat(cat, 0)));
 });
 
 router.delete("/menu/categories/:id", requireAuth, async (req, res): Promise<void> => {
@@ -127,6 +146,8 @@ router.get("/menu/products", requireAuth, async (req, res): Promise<void> => {
     ...p,
     price: parseFloat(p.price),
     categoryName: p.categoryName ?? "",
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
   }))));
 });
 
@@ -144,7 +165,7 @@ router.post("/menu/products", requireAuth, async (req, res): Promise<void> => {
     price: parsed.data.price.toString(),
   }).returning();
 
-  res.status(201).json(GetProductResponse.parse({ ...product, price: parseFloat(product.price), categoryName: "" }));
+  res.status(201).json(GetProductResponse.parse(serializeProduct(product, "")));
 });
 
 router.get("/menu/products/:id", requireAuth, async (req, res): Promise<void> => {
@@ -177,7 +198,13 @@ router.get("/menu/products/:id", requireAuth, async (req, res): Promise<void> =>
     return;
   }
 
-  res.json(GetProductResponse.parse({ ...product, price: parseFloat(product.price), categoryName: product.categoryName ?? "" }));
+  res.json(GetProductResponse.parse({
+    ...product,
+    price: parseFloat(product.price),
+    categoryName: product.categoryName ?? "",
+    createdAt: product.createdAt.toISOString(),
+    updatedAt: product.updatedAt.toISOString(),
+  }));
 });
 
 router.patch("/menu/products/:id", requireAuth, async (req, res): Promise<void> => {
@@ -205,7 +232,7 @@ router.patch("/menu/products/:id", requireAuth, async (req, res): Promise<void> 
     return;
   }
 
-  res.json(UpdateProductResponse.parse({ ...product, price: parseFloat(product.price), categoryName: "" }));
+  res.json(UpdateProductResponse.parse(serializeProduct(product, "")));
 });
 
 router.delete("/menu/products/:id", requireAuth, async (req, res): Promise<void> => {
@@ -244,7 +271,7 @@ router.patch("/menu/products/:id/availability", requireAuth, async (req, res): P
     return;
   }
 
-  res.json(ToggleProductAvailabilityResponse.parse({ ...product, price: parseFloat(product.price), categoryName: "" }));
+  res.json(ToggleProductAvailabilityResponse.parse(serializeProduct(product, "")));
 });
 
 export default router;

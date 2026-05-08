@@ -54,7 +54,7 @@ router.post("/reservations", requireAuth, async (req, res): Promise<void> => {
   res.status(201).json(GetReservationResponse.parse(formatReservation(reservation)));
 });
 
-router.get("/reservations/today/summary", requireAuth, async (req, res): Promise<void> => {
+router.get("/reservations/today-summary", requireAuth, async (req, res): Promise<void> => {
   const companyId = req.companyId!;
   const today = format(new Date(), "yyyy-MM-dd");
   const todayCondition = and(eq(reservationsTable.companyId, companyId), eq(reservationsTable.date, today));
