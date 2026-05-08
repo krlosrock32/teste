@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRegister, getGetMeQueryKey } from "@workspace/api-client-react";
-import type { AuthResponse } from "@workspace/api-client-react";
+import type { AuthResponse, CheckInviteResponse } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -14,52 +14,84 @@ import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 
 const plans = [
-  { id: "basic", name: "Basic", price: "R$49", users: "Up to 3 users", features: ["500 orders/mo", "Basic analytics", "Email support"], highlighted: false },
-  { id: "pro", name: "Pro", price: "R$149", users: "Up to 15 users", features: ["Unlimited orders", "Advanced analytics", "Priority support"], highlighted: true },
-  { id: "enterprise", name: "Enterprise", price: "R$399", users: "Unlimited users", features: ["Unlimited orders", "Multiple branches", "24/7 support"], highlighted: false },
+  { id: "basic", name: "Basic", price: "R$49", users: "Até 3 usuários", features: ["500 pedidos/mês", "Analytics básico", "Suporte por email"], highlighted: false },
+  { id: "pro", name: "Pro", price: "R$149", users: "Até 15 usuários", features: ["Pedidos ilimitados", "Analytics avançado", "Suporte prioritário"], highlighted: true },
+  { id: "enterprise", name: "Enterprise", price: "R$399", users: "Usuários ilimitados", features: ["Pedidos ilimitados", "Multi-filial", "Suporte 24/7"], highlighted: false },
 ];
 
 const registerSchema = z.object({
-  companyName: z.string().min(2, "Company name must be at least 2 characters"),
-  ownerName: z.string().min(2, "Owner name is required"),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  planId: z.string().min(1, "Please select a plan"),
+  companyName: z.string().optional(),
+  ownerName: z.string().min(2, "Nome obrigatório"),
+  email: z.string().email("E-mail inválido"),
+  password: z.string().min(6, "Mínimo 6 caracteres"),
+  planId: z.string().optional(),
 });
+
+type FormValues = z.infer<typeof registerSchema>;
 
 export default function Register() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const registerMutation = useRegister();
-  const [step, setStep] = useState(1);
 
-  const form = useForm<z.infer<typeof registerSchema>>({
+  const [step, setStep] = useState(1);
+  const [checking, setChecking] = useState(false);
+  const [invite, setInvite] = useState<CheckInviteResponse | null>(null);
+
+  const form = useForm<FormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { companyName: "", ownerName: "", email: "", password: "", planId: "pro" },
   });
 
-  const goNext = async () => {
-    const valid = await form.trigger(["companyName", "ownerName", "email", "password"]);
-    if (valid) setStep(2);
-  };
-
-  const onSubmit = (values: z.infer<typeof registerSchema>) => {
-    if (step === 1) { goNext(); return; }
+  const submitRegister = (values: FormValues, resolvedInvite: CheckInviteResponse | null) => {
     registerMutation.mutate(
-      { data: values },
+      {
+        data: {
+          ownerName: values.ownerName,
+          email: values.email,
+          password: values.password,
+          companyName: resolvedInvite?.hasInvite ? undefined : (values.companyName || undefined),
+          planId: resolvedInvite?.hasInvite ? undefined : (values.planId || undefined),
+        },
+      },
       {
         onSuccess: (data: AuthResponse) => {
           localStorage.setItem("auth_token", data.token);
           queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
-          toast({ title: "Account created!", description: `Welcome to RestaurantOS, ${data.user.name}` });
+          toast({ title: "Conta criada!", description: `Bem-vindo(a), ${data.user.name}!` });
           setLocation("/dashboard");
         },
         onError: (err: Error) => {
-          toast({ title: "Registration failed", description: err.message || "Try again.", variant: "destructive" });
+          toast({ title: "Falha no cadastro", description: err.message || "Tente novamente.", variant: "destructive" });
         },
       }
     );
+  };
+
+  const goNext = async () => {
+    const valid = await form.trigger(["ownerName", "email", "password"]);
+    if (!valid) return;
+    setChecking(true);
+    try {
+      const email = form.getValues("email");
+      const result = await fetch(`/api/auth/check-invite?email=${encodeURIComponent(email)}`).then(r => r.json()) as CheckInviteResponse;
+      setInvite(result);
+      if (result.hasInvite) {
+        submitRegister(form.getValues(), result);
+      } else {
+        setStep(2);
+      }
+    } catch {
+      setStep(2);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const onSubmit = (values: FormValues) => {
+    if (step === 1) { goNext(); return; }
+    submitRegister(values, invite);
   };
 
   return (
@@ -69,7 +101,7 @@ export default function Register() {
           <UtensilsCrossed className="w-5 h-5" />
           RestaurantOS
         </div>
-        <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Sign in instead</Link>
+        <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Já tenho conta</Link>
       </header>
 
       <main className="flex-1 py-12 px-4">
@@ -91,33 +123,51 @@ export default function Register() {
               {step === 1 && (
                 <div className="bg-card border shadow-sm rounded-2xl p-8 max-w-md mx-auto space-y-6">
                   <div className="text-center space-y-1">
-                    <h2 className="text-2xl font-bold">Create your account</h2>
-                    <p className="text-muted-foreground text-sm">Tell us about you and your restaurant</p>
+                    <h2 className="text-2xl font-bold">Criar sua conta</h2>
+                    <p className="text-muted-foreground text-sm">Preencha seus dados para começar</p>
                   </div>
                   <div className="space-y-4">
-                    <FormField control={form.control} name="companyName" render={({ field }) => (
-                      <FormItem><FormLabel>Restaurant Name</FormLabel><FormControl><Input data-testid="input-company" placeholder="Acme Bistro" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
                     <FormField control={form.control} name="ownerName" render={({ field }) => (
-                      <FormItem><FormLabel>Your Name</FormLabel><FormControl><Input data-testid="input-name" placeholder="Jane Doe" {...field} /></FormControl><FormMessage /></FormItem>
+                      <FormItem><FormLabel>Seu Nome</FormLabel><FormControl><Input data-testid="input-name" placeholder="João Silva" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="email" render={({ field }) => (
-                      <FormItem><FormLabel>Work Email</FormLabel><FormControl><Input data-testid="input-email" placeholder="jane@acmebistro.com" {...field} /></FormControl><FormMessage /></FormItem>
+                      <FormItem><FormLabel>E-mail</FormLabel><FormControl><Input data-testid="input-email" placeholder="joao@restaurante.com" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="password" render={({ field }) => (
-                      <FormItem><FormLabel>Password</FormLabel><FormControl><Input data-testid="input-password" type="password" placeholder="••••••••" {...field} /></FormControl><FormMessage /></FormItem>
+                      <FormItem><FormLabel>Senha</FormLabel><FormControl><Input data-testid="input-password" type="password" placeholder="••••••••" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                   </div>
-                  <Button data-testid="button-continue" type="button" className="w-full" size="lg" onClick={goNext}>Continue</Button>
+                  <Button
+                    data-testid="button-continue"
+                    type="button"
+                    className="w-full"
+                    size="lg"
+                    onClick={goNext}
+                    disabled={checking || registerMutation.isPending}
+                  >
+                    {(checking || registerMutation.isPending) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    {checking ? "Verificando convite..." : registerMutation.isPending ? "Criando conta..." : "Continuar"}
+                  </Button>
                 </div>
               )}
 
               {step === 2 && (
                 <div className="space-y-8">
                   <div className="text-center space-y-1">
-                    <h2 className="text-2xl font-bold">Choose your plan</h2>
-                    <p className="text-muted-foreground text-sm">Select the plan that fits your needs. You can change anytime.</p>
+                    <h2 className="text-2xl font-bold">Seu restaurante & plano</h2>
+                    <p className="text-muted-foreground text-sm">Escolha o plano ideal. Você pode mudar quando quiser.</p>
                   </div>
+
+                  <div className="bg-card border shadow-sm rounded-2xl p-6 max-w-md mx-auto">
+                    <FormField control={form.control} name="companyName" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nome do Restaurante</FormLabel>
+                        <FormControl><Input data-testid="input-company" placeholder="Bistrô do João" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </div>
+
                   <div className="grid md:grid-cols-3 gap-6">
                     {plans.map(plan => (
                       <div key={plan.id} data-testid={`plan-${plan.id}`}
@@ -126,7 +176,7 @@ export default function Register() {
                         onClick={() => form.setValue("planId", plan.id)}>
                         {plan.highlighted && (
                           <div className="absolute -top-3 inset-x-0 flex justify-center">
-                            <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">Most Popular</span>
+                            <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">Mais Popular</span>
                           </div>
                         )}
                         <div className="space-y-4">
@@ -134,7 +184,7 @@ export default function Register() {
                             <h3 className="font-semibold text-lg">{plan.name}</h3>
                             <div className="mt-1 flex items-baseline gap-1">
                               <span className="text-3xl font-bold">{plan.price}</span>
-                              <span className="text-muted-foreground text-sm">/mo</span>
+                              <span className="text-muted-foreground text-sm">/mês</span>
                             </div>
                           </div>
                           <p className="text-sm font-medium">{plan.users}</p>
@@ -148,10 +198,10 @@ export default function Register() {
                     ))}
                   </div>
                   <div className="flex gap-4 max-w-md mx-auto">
-                    <Button type="button" variant="outline" className="flex-1" onClick={() => setStep(1)}>Back</Button>
+                    <Button type="button" variant="outline" className="flex-1" onClick={() => setStep(1)}>Voltar</Button>
                     <Button data-testid="button-create" type="submit" className="flex-1" disabled={registerMutation.isPending}>
-                      {registerMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-                      Create Account
+                      {registerMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      Criar Conta
                     </Button>
                   </div>
                 </div>

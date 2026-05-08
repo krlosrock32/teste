@@ -72,7 +72,7 @@ paths:
     post:
       operationId: register
       tags: [auth]
-      summary: Register new company + owner
+      summary: Register new company + owner (or accept invite)
       requestBody:
         required: true
         content:
@@ -86,6 +86,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthResponse"
+
+  /auth/check-invite:
+    get:
+      operationId: checkInvite
+      tags: [auth]
+      summary: Check if an email has a pending invite
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckInviteResponse"
 
   /auth/logout:
     post:
@@ -1087,11 +1106,22 @@ components:
           type: string
       required: [email, password]
 
+    CheckInviteResponse:
+      type: object
+      properties:
+        hasInvite:
+          type: boolean
+        companyName:
+          type: ["string", "null"]
+        role:
+          type: ["string", "null"]
+      required: [hasInvite]
+
     RegisterBody:
       type: object
       properties:
         companyName:
-          type: string
+          type: ["string", "null"]
         ownerName:
           type: string
         email:
@@ -1100,7 +1130,7 @@ components:
           type: string
         planId:
           type: ["string", "null"]
-      required: [companyName, ownerName, email, password]
+      required: [ownerName, email, password]
 
     AuthResponse:
       type: object
@@ -1788,7 +1818,13 @@ components:
         billingPeriod:
           type: string
           enum: [monthly, annual]
-      required: [planId, billingPeriod]
+        cpf:
+          type: string
+        phone:
+          type: string
+        ownerName:
+          type: string
+      required: [planId, billingPeriod, cpf, phone, ownerName]
 
     CheckoutResponse:
       type: object

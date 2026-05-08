@@ -45,14 +45,27 @@ export const LoginResponse = zod.object({
 });
 
 /**
- * @summary Register new company + owner
+ * @summary Register new company + owner (or accept invite)
  */
 export const RegisterBody = zod.object({
-  companyName: zod.string(),
+  companyName: zod.string().nullish(),
   ownerName: zod.string(),
   email: zod.string(),
   password: zod.string(),
   planId: zod.string().nullish(),
+});
+
+/**
+ * @summary Check if an email has a pending invite
+ */
+export const CheckInviteQueryParams = zod.object({
+  email: zod.coerce.string(),
+});
+
+export const CheckInviteResponse = zod.object({
+  hasInvite: zod.boolean(),
+  companyName: zod.string().nullish(),
+  role: zod.string().nullish(),
 });
 
 /**
@@ -960,6 +973,9 @@ export const GetSubscriptionResponse = zod.object({
 export const CreateCheckoutBody = zod.object({
   planId: zod.string(),
   billingPeriod: zod.enum(["monthly", "annual"]),
+  cpf: zod.string(),
+  phone: zod.string(),
+  ownerName: zod.string(),
 });
 
 export const CreateCheckoutResponse = zod.object({

@@ -14,8 +14,17 @@ export interface LoginBody {
   password: string;
 }
 
+export interface CheckInviteResponse {
+  hasInvite: boolean;
+  /** @nullable */
+  companyName?: string | null;
+  /** @nullable */
+  role?: string | null;
+}
+
 export interface RegisterBody {
-  companyName: string;
+  /** @nullable */
+  companyName?: string | null;
   ownerName: string;
   email: string;
   password: string;
@@ -584,6 +593,9 @@ export const CreateCheckoutBodyBillingPeriod = {
 export interface CreateCheckoutBody {
   planId: string;
   billingPeriod: CreateCheckoutBodyBillingPeriod;
+  cpf: string;
+  phone: string;
+  ownerName: string;
 }
 
 export interface CheckoutResponse {
@@ -655,6 +667,10 @@ export interface SaasMetrics {
   newCompaniesThisMonth: number;
   mrrChange: number;
 }
+
+export type CheckInviteParams = {
+  email: string;
+};
 
 export type GetRevenueChartParams = {
   period?: GetRevenueChartPeriod;

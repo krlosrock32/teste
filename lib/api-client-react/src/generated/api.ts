@@ -25,6 +25,8 @@ import type {
   CashflowPoint,
   Category,
   ChartDataPoint,
+  CheckInviteParams,
+  CheckInviteResponse,
   CheckoutResponse,
   CreateCategoryBody,
   CreateCheckoutBody,
@@ -244,7 +246,7 @@ export const useLogin = <
 };
 
 /**
- * @summary Register new company + owner
+ * @summary Register new company + owner (or accept invite)
  */
 export const getRegisterUrl = () => {
   return `/api/auth/register`;
@@ -307,7 +309,7 @@ export type RegisterMutationBody = BodyType<RegisterBody>;
 export type RegisterMutationError = ErrorType<unknown>;
 
 /**
- * @summary Register new company + owner
+ * @summary Register new company + owner (or accept invite)
  */
 export const useRegister = <
   TError = ErrorType<unknown>,
@@ -328,6 +330,100 @@ export const useRegister = <
 > => {
   return useMutation(getRegisterMutationOptions(options));
 };
+
+/**
+ * @summary Check if an email has a pending invite
+ */
+export const getCheckInviteUrl = (params: CheckInviteParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/auth/check-invite?${stringifiedParams}`
+    : `/api/auth/check-invite`;
+};
+
+export const checkInvite = async (
+  params: CheckInviteParams,
+  options?: RequestInit,
+): Promise<CheckInviteResponse> => {
+  return customFetch<CheckInviteResponse>(getCheckInviteUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getCheckInviteQueryKey = (params?: CheckInviteParams) => {
+  return [`/api/auth/check-invite`, ...(params ? [params] : [])] as const;
+};
+
+export const getCheckInviteQueryOptions = <
+  TData = Awaited<ReturnType<typeof checkInvite>>,
+  TError = ErrorType<unknown>,
+>(
+  params: CheckInviteParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof checkInvite>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCheckInviteQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof checkInvite>>> = ({
+    signal,
+  }) => checkInvite(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof checkInvite>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type CheckInviteQueryResult = NonNullable<
+  Awaited<ReturnType<typeof checkInvite>>
+>;
+export type CheckInviteQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Check if an email has a pending invite
+ */
+
+export function useCheckInvite<
+  TData = Awaited<ReturnType<typeof checkInvite>>,
+  TError = ErrorType<unknown>,
+>(
+  params: CheckInviteParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof checkInvite>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getCheckInviteQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Logout

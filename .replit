@@ -30,3 +30,8 @@ externalPort = 80
 [[ports]]
 localPort = 18966
 externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+ABACATE_API_KEY = "abc_dev_sTYRCFdyR4MbRzPBWsF1DZkQ"
